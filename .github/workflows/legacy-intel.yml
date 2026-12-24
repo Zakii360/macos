@@ -1,0 +1,119 @@
+name: Legacy Intel build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: legacy-intel-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+      CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+      CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+      NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+      UPDATE_PRIVATE_KEY: ${{ secrets.LINUX_UPDATE_PRIVATE_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
+
+      - name: Build tools
+        run: brew install protobuf cmake
+
+      - name: Import signing certificate
+        run: |
+          if [ -n "$MACOS_SIGN_IDENTITY" ] || [ -n "$CERT_P12" ] || [ -n "$CERT_PASSWORD" ]; then
+            if [ -z "$MACOS_SIGN_IDENTITY" ] || [ -z "$CERT_P12" ] || [ -z "$CERT_PASSWORD" ]; then
+              echo "Set MACOS_SIGN_IDENTITY, MACOS_CERT_P12 and MACOS_CERT_PASSWORD together." >&2
+              exit 1
+            fi
+            tools/ci-import-cert-macos.sh
+          fi
+
+      - name: Build xodus-cli
+        id: xodus
+        run: |
+          WORK="$RUNNER_TEMP/xodus"
+          mkdir -p "$WORK"
+          tools/build-xodus-macos.sh "$WORK" "$WORK/out"
+          ARCHIVE="$WORK/out/xodus-cli-64d39eb87a56-p7-intel-macos-x86_64.tar.gz"
+          SHA="$(shasum -a 256 "$ARCHIVE" | awk '{print $1}')"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          TAG="xodus-64d39eb87a56-p7-intel"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "xodus-cli 64d39eb87a56-p7 (Intel macOS)" --notes "Built from flarialmc/xodus commit 07f2527b6fdd3ab8cd53900765835a985b36be9e for x86_64-apple-darwin."
+          gh release upload "$TAG" "$ARCHIVE" --clobber
+
+      - name: Build app
+        env:
+          XODUS_SHA256: ${{ steps.xodus.outputs.sha }}
+        run: tools/make-app-macos.sh publish
+
+      - name: Notarize app
+        if: env.MACOS_SIGN_IDENTITY != '' && env.NOTARY_KEY_P8 != '' && env.NOTARY_KEY_ID != '' && env.NOTARY_ISSUER_ID != ''
+        run: |
+          printf '%s\n' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
+          ditto -c -k --keepParent publish/Flarial.app Flarial-Intel.app.zip
+          xcrun notarytool submit Flarial-Intel.app.zip --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait
+          xcrun stapler staple publish/Flarial.app
+          rm -f "$RUNNER_TEMP/notary.p8" Flarial-Intel.app.zip
+
+      - name: Build DMG
+        run: |
+          tools/make-dmg-macos.sh publish/Flarial.app Flarial-Intel.dmg
+          ditto -c -k --keepParent publish/Flarial.app Flarial-Intel.app.zip
+
+      - name: Sign DMG
+        if: env.MACOS_SIGN_IDENTITY != ''
+        run: codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" Flarial-Intel.dmg
+
+      - name: Notarize DMG
+        if: env.MACOS_SIGN_IDENTITY != '' && env.NOTARY_KEY_P8 != '' && env.NOTARY_KEY_ID != '' && env.NOTARY_ISSUER_ID != ''
+        run: |
+          printf '%s\n' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
+          xcrun notarytool submit Flarial-Intel.dmg --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait
+          xcrun stapler staple Flarial-Intel.dmg
+          rm -f "$RUNNER_TEMP/notary.p8"
+
+      - name: Publish release
+        run: |
+          TAG="legacy-intel-latest"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "Flarial for Intel Macs" --notes "Intel build for macOS 14 Sonoma and newer. GPU support is limited to the devices listed in MACOS.md."
+          gh release upload "$TAG" Flarial-Intel.dmg Flarial-Intel.app.zip --clobber
+
+      - name: Publish update feed
+        if: env.UPDATE_PRIVATE_KEY != '' && env.MACOS_SIGN_IDENTITY != '' && env.NOTARY_KEY_P8 != '' && env.NOTARY_KEY_ID != '' && env.NOTARY_ISSUER_ID != ''
+        run: |
+          TAG="legacy-intel-latest"
+          VERSION="$(tr -d '[:space:]' < version.txt)"
+          ARCHIVE="Flarial.Launcher.macOS14Intel.tar.gz"
+          tar -czf "$ARCHIVE" -C publish Flarial.app
+          printf '%s\n' "$UPDATE_PRIVATE_KEY" > "$RUNNER_TEMP/update-key.pem"
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/update-key.pem" -out "$ARCHIVE.sig" "$ARCHIVE"
+          rm -f "$RUNNER_TEMP/update-key.pem"
+          jq -n \
+            --arg version "$VERSION" \
+            --arg url "https://github.com/Zakii360/macos/releases/download/$TAG/$ARCHIVE" \
+            --arg sha256 "$(shasum -a 256 "$ARCHIVE" | awk '{print $1}')" \
+            --argjson size "$(stat -f %z "$ARCHIVE")" \
+            --arg signature "$(base64 -i "$ARCHIVE.sig" | tr -d '\n')" \
+            '{version:$version,url:$url,sha256:$sha256,size:$size,signature:$signature}' > Flarial.Launcher.macOS14Intel.json
+          gh release upload "$TAG" "$ARCHIVE" "$ARCHIVE.sig" Flarial.Launcher.macOS14Intel.json --clobber

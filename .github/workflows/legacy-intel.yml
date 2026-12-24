@@ -81,10 +81,13 @@ jobs:
           tools/make-dmg-macos.sh publish/Flarial.app Flarial-Intel.dmg
           ditto -c -k --keepParent publish/Flarial.app Flarial-Intel.app.zip
 
-      - name: Sign and notarize DMG
+      - name: Sign DMG
+        if: env.MACOS_SIGN_IDENTITY != ''
+        run: codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" Flarial-Intel.dmg
+
+      - name: Notarize DMG
         if: env.MACOS_SIGN_IDENTITY != '' && env.NOTARY_KEY_P8 != '' && env.NOTARY_KEY_ID != '' && env.NOTARY_ISSUER_ID != ''
         run: |
-          codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" Flarial-Intel.dmg
           printf '%s\n' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
           xcrun notarytool submit Flarial-Intel.dmg --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait
           xcrun stapler staple Flarial-Intel.dmg

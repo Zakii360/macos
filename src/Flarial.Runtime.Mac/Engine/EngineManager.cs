@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace Flarial.Runtime.Linux.Engine;
 
-/// <summary>The Rosetta Wine, Mullion and GDK components from a hash-pinned Blockintosh release.</summary>
+/// <summary>The x86_64 Wine, Mullion and GDK components from a hash-pinned Blockintosh release.</summary>
 sealed class EngineManager : IEngine
 {
     const string PinnedRevision = "blockintosh-0.7.0-build84";
@@ -31,7 +31,7 @@ sealed class EngineManager : IEngine
     {
         Paths.Ensure();
         if (IsProtonReady) { progress?.Report(1); return; }
-        if (!SystemDependencies.RosettaInstalled) throw new InvalidOperationException("Rosetta 2 is required to run Minecraft. Install it from the setup prompt and try again.");
+        if (!SystemDependencies.RosettaInstalled) throw new InvalidOperationException("Rosetta 2 is required to run the x86_64 Wine engine. Install it from the setup prompt and try again.");
 
         var archive = Path.Combine(Paths.Cache, ArchiveName);
         await Download.FileAsync(EngineUrl, archive, EngineSha, (d, t) => progress?.Report(t > 0 ? 0.85 * d / t : 0), ct);

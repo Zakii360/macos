@@ -11,7 +11,7 @@ public enum BuildType { Beta, Custom, Release, AlphaV3 }
 
 public sealed class AppSettings
 {
-    public bool AutomaticUpdates { get; set; } = true;
+    public bool AutomaticUpdates { get; set; } = false;
 
     public bool PerformanceMode { get; set; } = false;
 

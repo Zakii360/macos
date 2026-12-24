@@ -17,10 +17,20 @@ namespace Flarial.Runtime.Linux.Xodus;
 internal sealed partial class XodusClient : IXodus
 {
 #if MACOS
-    // flarialmc/xodus branch flarial-macos (the BedrockOnLinux patches on the same pinned commit), built for arm64 by tools/build-xodus-macos.sh
-    const string Rev = "64d39eb87a56-p7";
-    const string CliUrl = "https://github.com/flarialmc/macos/releases/download/xodus-" + Rev + "/xodus-cli-" + Rev + "-macos-arm64.tar.gz";
-    const string CliSha = "4456dbfc26f2f582daae2be52377d7f5415807f40d45ba03a99b4f90fe923247";
+    const string Rev = "64d39eb87a56-p7-intel";
+    const string CliUrl = "https://github.com/Zakii360/macos/releases/download/xodus-" + Rev + "/xodus-cli-" + Rev + "-macos-x86_64.tar.gz";
+    static readonly string CliSha = ReadCliSha();
+
+    static string ReadCliSha()
+    {
+        using var stream = typeof(XodusClient).Assembly.GetManifestResourceStream("xodus-cli.sha256")
+            ?? throw new InvalidOperationException("The x86_64 xodus-cli checksum is missing from this build.");
+        using var reader = new StreamReader(stream);
+        var value = reader.ReadToEnd().Trim();
+        if (value.Length != 64 || !value.All(Uri.IsHexDigit))
+            throw new InvalidDataException("The x86_64 xodus-cli checksum is invalid.");
+        return value.ToLowerInvariant();
+    }
 #else
     const string Rev = "64d39eb87a56-p5";
     const string CliUrl = "https://github.com/Wyze3306/BedrockOnLinux/releases/download/xodus-" + Rev + "/xodus-cli-" + Rev + ".tar.gz";

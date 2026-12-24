@@ -20,7 +20,7 @@ public sealed record UpdateManifest(string Version, string Url, string Sha256, l
 /// </summary>
 public sealed class LauncherUpdater
 {
-    public const string ManifestUrl = "https://cdn.flarial.xyz/launcher/macos/Flarial.Launcher.macOS15.json";
+    public const string ManifestUrl = "https://github.com/Zakii360/macos/releases/download/legacy-intel-latest/Flarial.Launcher.macOS14Intel.json";
 
     const string PublicKey = """
         -----BEGIN PUBLIC KEY-----

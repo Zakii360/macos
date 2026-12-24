@@ -17,9 +17,9 @@ static class Program
     public static void Main(string[] args)
     {
 #if MACOS
-        if (!OperatingSystem.IsMacOSVersionAtLeast(15))
+        if (!OperatingSystem.IsMacOSVersionAtLeast(14))
         {
-            Console.Error.WriteLine("This version of Flarial requires macOS 15 Sequoia or later. Update macOS before installing it.");
+            Console.Error.WriteLine("This version of Flarial requires macOS 14 Sonoma or later. Update macOS before installing it.");
             Environment.ExitCode = 1;
             return;
         }

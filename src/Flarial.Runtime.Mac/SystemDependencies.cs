@@ -10,7 +10,7 @@ namespace Flarial.Runtime.Linux;
 
 /// <summary>
 /// macOS twin of the Linux dependency check, same API for the setup dialog. Everything the launcher runs ships with macOS
-/// (tar, script, stty, open); the only optional system component is Rosetta 2, which runs the x86_64 Wine engine on Apple Silicon.
+/// (tar, script, stty, open); Rosetta is only needed when this x86_64 build runs on Apple silicon.
 /// </summary>
 public static class SystemDependencies
 {
@@ -21,7 +21,7 @@ public static class SystemDependencies
     }
 
     const string Rosetta = "rosetta";
-    public static readonly Tool[] Tools = [new(Rosetta, "running Minecraft (x86_64) on Apple Silicon", "", "", "", "")];
+    public static readonly Tool[] Tools = [new(Rosetta, "running the x86_64 Wine engine on Apple silicon", "", "", "", "")];
 
     public static string LogPath => Path.Combine(Paths.Logs, "dependencies.log");
 

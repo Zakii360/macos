@@ -47,6 +47,15 @@
     <EmbeddedResource Include="$(Shared)Native\flarial_bcrypt_shim.dll" LogicalName="flarial_bcrypt_shim.dll" />
     <!-- macOS engine pieces, see MACOS.md. -->
     <EmbeddedResource Include="Resources\launch-wrapper.sh" LogicalName="launch-wrapper.sh" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)xodus-cli.sha256" LogicalName="xodus-cli.sha256" />
   </ItemGroup>
+
+  <Target Name="WriteXodusCliChecksum" BeforeTargets="PrepareResources">
+    <Error Condition="'$(XodusCliSha)' == ''" Text="Set XodusCliSha to the SHA-256 of the x86_64 xodus-cli archive." />
+    <Error Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(XodusCliSha)', '^[0-9a-fA-F]{64}
+)) != 'True'" Text="XodusCliSha must be a 64-character SHA-256." />
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)xodus-cli.sha256" Lines="$(XodusCliSha)" Overwrite="true" />
+  </Target>
 
 </Project>

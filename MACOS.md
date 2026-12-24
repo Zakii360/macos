@@ -28,7 +28,7 @@ Run **Actions > Legacy Intel build** on the `flarial-macos-legacy` branch. The w
 
 The app is ad-hoc signed unless `MACOS_SIGN_IDENTITY`, `MACOS_CERT_P12` and `MACOS_CERT_PASSWORD` are configured as repository secrets. Add the App Store Connect secrets `NOTARY_KEY_P8`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID` to notarize and staple the app and DMG.
 
-Automatic updates are disabled by default. To publish the signed update feed, also configure `LINUX_UPDATE_PRIVATE_KEY`. The updater uses the existing ECDSA public key in `LauncherUpdater.cs` and publishes its archive and manifest to the `legacy-intel-latest` release.
+Automatic updates are disabled by default. The signed update feed is published only when the Developer ID, notarization and `LINUX_UPDATE_PRIVATE_KEY` secrets are all configured. The updater uses the existing ECDSA public key in `LauncherUpdater.cs` and publishes its archive and manifest to the `legacy-intel-latest` release.
 
 ## Source layout
 

@@ -100,7 +100,7 @@ jobs:
           gh release upload "$TAG" Flarial-Intel.dmg Flarial-Intel.app.zip --clobber
 
       - name: Publish update feed
-        if: env.UPDATE_PRIVATE_KEY != ''
+        if: env.UPDATE_PRIVATE_KEY != '' && env.MACOS_SIGN_IDENTITY != '' && env.NOTARY_KEY_P8 != '' && env.NOTARY_KEY_ID != '' && env.NOTARY_ISSUER_ID != ''
         run: |
           TAG="legacy-intel-latest"
           VERSION="$(tr -d '[:space:]' < version.txt)"

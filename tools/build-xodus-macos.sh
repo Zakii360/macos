@@ -23,7 +23,7 @@ PKG="$WORK/pkg"
 rm -rf "$PKG"
 mkdir -p "$PKG"
 cp "$TREE/target/$TARGET/release/xodus-cli" "$PKG/xodus-cli"
-lipo -verify_arch x86_64 "$PKG/xodus-cli"
+lipo "$PKG/xodus-cli" -verify_arch x86_64
 cp "$TREE/LICENSE" "$PKG/"
 printf '%s\n' "xodus-cli $REV, GPL-3.0." \
   "Source: https://github.com/flarialmc/xodus/commit/$SOURCE_COMMIT" > "$PKG/SOURCE.txt"
